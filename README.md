@@ -71,4 +71,8 @@ pdflatex main && bibtex main && pdflatex main && pdflatex main
 
 ## Citation
 
-If you use this code or data, please cite the accompanying manuscript (in preparation).
+If you use this code or data, please cite the accompanying manuscript (in preparation):
+
+> Tianyu Wei, *Asymmetric Small-World Rewiring Reshapes the Linear-versus-Basin Stability Trade-off in Higher-Order Kuramoto Networks*, preprint (2026).
+
+Author: Tianyu Wei (卫天宇), School of Physical Sciences, University of Science and Technology of China, Hefei, Anhui 230026, China.
