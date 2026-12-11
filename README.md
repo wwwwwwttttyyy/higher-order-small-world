@@ -33,13 +33,6 @@ Numerical and analytical investigation of how independent **pairwise small-world
 └── figures/                 # Auto-created manuscript figures (.pdf + .png)
 ```
 
-## Daytime-Only Compute & Atomic Checkpointing
-
-All sweep scripts (`exp0`–`exp7`) save state atomically after **every single grid point** via temporary file write + `os.fsync` + `os.replace` into `data/<name>.npz` and `data/<name>.csv`, with deterministic `SeedSequence` per grid point:
-- Press `Ctrl+C` once at any time to let the active GPU batch finish its current grid point, flush the checkpoint cleanly, and exit.
-- Re-run the exact same command the next morning to resume seamlessly from the first unfinished point with bit-for-bit identical random seeds.
-- Pass `--force-restart` to discard an existing checkpoint and recompute from scratch.
-
 ## Quick Start
 
 ```bash
