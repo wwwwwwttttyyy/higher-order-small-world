@@ -1,0 +1,399 @@
+\documentclass[reprint,aps,pre,amsmath,amssymb,superscriptaddress,floatfix]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{Asymmetric Small-World Rewiring Reshapes the Linear-versus-Basin Stability Trade-Off in Higher-Order Kuramoto Networks}
+
+\author{Tianyu Wei}
+\affiliation{Department of Physics, Research Group on Nonlinear and Complex Systems}
+
+\date{\today}
+
+\begin{abstract}
+Higher-order interactions can deepen the local linear stability of synchronized states while shrinking their global basins of attraction [Zhang \emph{et al.}, Sci.\ Adv.\ \textbf{10}, eado8049 (2024)]. Here we investigate how independent small-world rewiring of pairwise edges ($p_1$) and triadic hyperedges ($p_2$) reshapes this trade-off in Kuramoto hypergraphs. Combining spectral perturbation theory, full binary-cluster Jacobian analysis, and graphics-processing-unit integrations, we reveal a strong order-dependent asymmetry between local linear stability ($-\lambda_2$) and global basin stability ($S_B$). While $-\lambda_2$ exhibits a characteristic spectral crossover between $p_1$ and $p_2$ governed by Rayleigh--Schr\"odinger and variational bounds, global synchronizability diverges across orders: moderate pairwise shortcuts destroy topological twisted states to form an off-diagonal synchronization island, whereas triadic shortcuts fragment phase space into multicluster equilibria. Counterintuitively, strong pairwise endpoint rewiring triggers a secondary collapse of $S_B$ into antiphase two-cluster states even below the mean-field threshold $\sigma_{\Delta,c} = 1/3$. We show that pairwise degree depletion enables the $-2\theta_i$ triadic self-harmonic to trap nodes at $\theta_i \approx \pi$, a mechanism corroborated by node-level conditional pinning statistics, spectrum-matched asymmetric coupling, fixed-graph local-degree normalization, degree-preserving rewiring up to $N=503$, and disorder-induced saddle-node unpinning.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Synchronization of coupled nonlinear oscillators underpins emergent collective order across physical, technological, and biological systems, ranging from superconducting Josephson junction arrays and alternating-current power grids to cortical neural circuits~\cite{kuramoto1984chemical,acebron2005kuramoto}. Assessing the resilience of a synchronized state requires addressing two distinct dynamical questions. The local paradigm, formalized via linearized Jacobian spectra and the master stability function~\cite{pecora1998master,barahona2002synchronization}, quantifies the asymptotic decay rate of infinitesimal perturbations through the algebraic stability gap $-\lambda_2$, the magnitude of the slowest non-zero transverse eigenvalue. Yet in multistable nonlinear networks, rapid local relaxation does not guarantee convergence from large perturbations. Complementing linear theory, \emph{basin stability} $S_B$---the normalized phase-space volume of the synchronization basin estimated via Monte Carlo sampling~\cite{wiley2006size,menck2013basin,delabays2017size}---quantifies global resilience.
+
+Over the past decade, research on networked dynamical systems has increasingly recognized that group interactions involving three or more units cannot generally be decomposed into pairwise links~\cite{battiston2020networks,battiston2021physics,bick2023higher}. Modeled on hypergraphs and simplicial complexes, higher-order phase-oscillator couplings generate rich nonlinear phenomena absent in dyadic Kuramoto networks, including abrupt desynchronization transitions, extensive cluster multistability, and chimera-like states~\cite{tanaka2011multistable,skardal2019abrupt,skardal2020higher,lucas2020multiorder,millan2020explosive,gambuzza2021stability}. Recently, Zhang \emph{et al.}~\cite{zhang2024deeper} established a striking dichotomy on regular ring hypergraphs: strengthening higher-order interactions makes synchronized and twisted attractors \emph{deeper} (enlarging $-\lambda_2$) while rendering their basins of attraction \emph{smaller} (shrinking $S_B$).
+
+In purely pairwise oscillator rings, the classical remedy for shrunken synchronization basins is the Watts--Strogatz small-world effect~\cite{watts1998collective}: rewiring a modest fraction of local links into long-range chords opens a finite spectral gap~\cite{monasson1999diffusion,barahona2002synchronization} and frustrates non-zero winding numbers ($q \neq 0$), driving $S_B \to 1$~\cite{wiley2006size}. In higher-order systems, however, topological disorder need not act uniformly across interaction orders~\cite{battiston2020networks,bick2023higher}. Beyond merely testing whether the ``deeper-but-smaller'' trade-off persists on disordered substrates, introducing independent rewiring probabilities $p_1$ for pairwise edges and $p_2$ for triadic hyperedges raises a fundamental mechanistic question: \emph{how do long-range shortcuts at different interaction orders compete globally, and why can adding pairwise shortcuts unexpectedly destroy synchronization in the presence of triadic coupling?}
+
+In this paper, we show that $p_1$ and $p_2$ reshape local and global stability with a pronounced order-dependent asymmetry governed by the interplay between local degree structure and higher-order phase harmonics. Locally, we analyze the non-commuting multiorder Laplacian via Rayleigh--Schr\"odinger perturbation theory and Courant--Fischer variational bounds, showing how $-\lambda_2(p_1, p_2)$ transitions from pairwise-dominated to triadic-dominated deepening across a characteristic spectral crossover band. Globally, moderate pairwise rewiring ($p_1 \in [0.07, 0.25],\,p_2 \lesssim 0.05$) annihilates twisted waves to create an off-diagonal small-world synchronization island, whereas triadic shortcuts monotonically erode $S_B$ into multicluster fixed points. Most notably, we uncover a counterintuitive \emph{over-rewiring collapse} at large $p_1 \gtrsim 0.30$: under standard endpoint rewiring, $S_B$ plunges into antiphase two-cluster states even below the well-mixed two-cluster stability threshold $\sigma_{\Delta,c}^{\mathrm{MF}} = 1/3$.
+
+To explain this collapse, we formulate a microscopic theory of \emph{degree-starvation $\pi$-pinning}, deriving both the exact $N\times N$ Jacobian of arbitrary $\{0,\pi\}^N$ binary-cluster equilibria and a frozen-background node-pinning criterion showing how pairwise degree depletion allows the $-2\theta_i$ triadic self-harmonic to trap oscillators near $\theta_i \approx \pi$. We validate this theory quantitatively at both microscopic and macroscopic scales: node-by-node conditional statistics confirm a $64$-fold enrichment of empirical $\pi$-pinning on predicted trap nodes, while $93\%$ of converged two-cluster states satisfy strict transverse stability of the full $N\times N$ Jacobian. Furthermore, four targeted controls---spectrum-matched $2\sin(2\theta_j-\theta_l-\theta_i)$ coupling sharing the exact same synchronization Jacobian, fixed-topology local-degree normalization on identical rewired graphs, Maslov--Sneppen degree-preserving rewiring~\cite{maslov2002specificity} across seven system sizes up to $N=503$, and saddle-node unpinning under quenched natural-frequency disorder~\cite{braiman1995taming,molnar2020network}---isolate the respective roles of nonlinear harmonics, local degree depletion, and inter-order overlap.
+
+The remainder of this paper is organized as follows. Section~\ref{sec:model} defines the dynamical equations, hypergraph rewiring protocols, inter-order overlap, and attractor observables. Section~\ref{sec:theory} develops the perturbative spectral crossover analysis, the mean-field intra- and inter-cluster stability thresholds, and the full binary-cluster Jacobian alongside the frozen-background $\pi$-pinning criterion. Section~\ref{sec:results_phase} presents one- and two-dimensional phase diagrams across $(p_1, p_2, \sigma_\Delta)$. Section~\ref{sec:controls} reports our mechanistic controls, node-level pinning verification, finite-size scaling up to $N=503$, and disorder-induced unpinning. Section~\ref{sec:conclusion} summarizes our conclusions.
+
+\section{Model, Hypergraph Topologies, and Observables}
+\label{sec:model}
+
+\subsection{Higher-order Kuramoto dynamics}
+
+We consider $N$ phase oscillators $\theta_i \in [-\pi, \pi)$ ($i = 0, \dots, N-1$) coupled through undirected pairwise edges $E_1$ (adjacency matrix $A_{ij}^{(1)} \in \{0,1\}$) and three-body hyperedges $E_2$ (symmetric adjacency tensor $A_{ijl}^{(2)} \in \{0,1\}$ for distinct $i,j,l$). Following Zhang \emph{et al.}~\cite{zhang2024deeper} and Lucas \emph{et al.}~\cite{lucas2020multiorder}, the canonical symmetric higher-order Kuramoto model for identical oscillators reads
+\begin{align}
+\dot{\theta}_i ={}& \frac{\sigma_1}{\langle k^{(1)}\rangle}\sum_{j=0}^{N-1} A_{ij}^{(1)} \sin(\theta_j - \theta_i) \nonumber\\
+& + \frac{\sigma_2}{2!\,\langle k^{(2)}\rangle}\sum_{j,l=0}^{N-1} A_{ijl}^{(2)} \sin(\theta_j + \theta_l - 2\theta_i),
+\label{eq:eom_sym}
+\end{align}
+where $\sigma_1$ and $\sigma_2$ denote the pairwise and triadic coupling strengths, normalized by the network-averaged pairwise degree $\langle k^{(1)}\rangle = 2|E_1|/N$ and triadic hyperedge degree $\langle k^{(2)}\rangle = 3|E_2|/N$, respectively. Because the $2!$ factor cancels the two permutations $(j,l)$ and $(l,j)$ of each unordered triad $\{i,v,w\} \in E_2$, each incident $2$-hyperedge contributes $(\sigma_2/\langle k^{(2)}\rangle)\sin(\theta_v + \theta_w - 2\theta_i)$ to $\dot{\theta}_i$.
+
+To isolate the dynamical role of the second-harmonic self-phase term $-2\theta_i$ in Sec.~\ref{sec:controls}, we also examine the asymmetric triadic coupling form~\cite{skardal2019abrupt,skardal2020higher,zhang2024deeper},
+\begin{align}
+\dot{\theta}_i ={}& \frac{\sigma_1}{\langle k^{(1)}\rangle}\sum_{j=0}^{N-1} A_{ij}^{(1)} \sin(\theta_j - \theta_i) \nonumber\\
+& + \frac{\sigma_2^{\mathrm{asym}}}{2!\,\langle k^{(2)}\rangle}\sum_{j,l=0}^{N-1} A_{ijl}^{(2)} \sin(2\theta_j - \theta_l - \theta_i),
+\label{eq:eom_asym}
+\end{align}
+under both unscaled ($\sigma_2^{\mathrm{asym}} = \sigma_2$) and linear-spectrum-matched ($\sigma_2^{\mathrm{asym}} = 2\sigma_2$) protocols.
+
+Unless stated otherwise, we impose a conserved coupling budget $\sigma_1 = 1 - \sigma_\Delta$ and $\sigma_2 = \sigma_\Delta$ parameterized by the triadic ratio $\sigma_\Delta \in [0, 1]$. For any positive budget $\sigma_1 + \sigma_2 > 0$, rescaling time via $t \mapsto (\sigma_1 + \sigma_2)t$ maps an additive protocol $(\sigma_1 = 1, \sigma_2)$ identically onto the conserved protocol at $\sigma_\Delta = \sigma_2 / (1 + \sigma_2)$, leaving phase-space trajectories and basin volumes strictly invariant while scaling linear eigenvalues proportionally.
+
+\subsection{Hypergraph rewiring operators and inter-order overlap}
+
+Our unrewired reference substrate ($p_1 = p_2 = 0$) is the regular $2$-simplicial ring of interaction range $r$~\cite{zhang2024deeper}. Each node $i$ connects via $E_1^{\mathrm{ring}}$ to its $2r$ nearest neighbors $(i \pm d)\bmod N$ ($1 \le d \le r$), giving $|E_1| = Nr$ edges and uniform pairwise degree $k_i^{(1)} = 2r$. Simultaneously, $E_2^{\mathrm{ring}}$ contains all closed $3$-cliques of circular span at most $r$, $\{i, (i+a)\bmod N, (i+b)\bmod N\}$ ($1 \le a < b \le r$), giving $|E_2| = N\binom{r}{2}$ triads and uniform triadic degree $k_i^{(2)} = 3\binom{r}{2}$. For our primary benchmark $r=2$, $\langle k^{(1)}\rangle = 4$ and $\langle k^{(2)}\rangle = 3$. Prime system sizes ($N=83$ primarily, and $N \in \{41, 83, 127, 167, 251, 379, 503\}$ for finite-size scaling) are used to avoid exact period-$2$ and period-$3$ sublattice commensurability on the unrewired ring. However, prime $N$ is not required for our results: explicit control runs at the highly composite size $N = 84$ ($\sigma_\Delta = 0.25$) yield $S_B = 0.374$ (ring), $0.770$ (Watts--Strogatz $p_1=0.15$), $0.416$ (Watts--Strogatz $p_1=0.60$), and $0.995$ (degree-preserving $p_1=0.60$), closely matching $N=83$ ($0.383$, $0.723$, $0.493$, and $0.989$, respectively).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_baseline_and_audit.pdf}
+\caption{Baseline reproduction of the ``deeper-but-smaller'' phenomenon on the unrewired $2$-simplicial ring ($N=83,\,r=2,\,p_1=p_2=0$) and paired-initial-condition numerical audit. (a)~Conserved coupling budget ($\sigma_1 = 1-\sigma_\Delta,\,\sigma_2 = \sigma_\Delta$): local linear stability $-\lambda_2$ increases linearly in agreement with the analytical Fourier dispersion [Eq.~\eqref{eq:ring_disp}, dotted black line], whereas the full-synchronization basin $S_B$ ($q=0$) peaks near $\sigma_\Delta \approx 0.50$ before collapsing above $\sigma_\Delta \approx 0.56$. (b)~Additive coupling protocol ($\sigma_1 = 1.0,\,\sigma_2 \in [0, 2.5]$) matching Zhang \emph{et al.}~\cite{zhang2024deeper}, confirming basin invariance under $\sigma_\Delta = \sigma_2/(1+\sigma_2)$. (c)~Strict paired-initial-condition convergence audit of the batched RK4 solver across $\Delta t \in \{0.05, 0.025, 0.01\}$, $T_{\max} \in \{600, 1200\}$, and \texttt{FP32} versus \texttt{FP64} precision on ring (\texttt{R}) and small-world (\texttt{SW}) hypergraphs at $\sigma_\Delta = 0.40$ ($B=4096$ identical initial states; annotations report single-trajectory classification flip rates relative to the baseline solver).}
+\label{fig:baseline}
+\end{figure*}
+
+Starting from $(E_1^{\mathrm{ring}}, E_2^{\mathrm{ring}})$, we investigate two independent small-world rewiring protocols parameterized by $(p_1, p_2) \in [0, 1]^2$:
+\begin{enumerate}
+\item \emph{Watts--Strogatz (WS) endpoint rewiring}: Each edge $e \in E_1^{\mathrm{ring}}$ is independently rewired with probability $p_1$ by retaining one randomly chosen anchor vertex and reconnecting the other uniformly at random to a new node without self-loops or multi-edges. Independently, each triad $t \in E_2^{\mathrm{ring}}$ is rewired with probability $p_2$ by retaining one random anchor vertex and drawing two distinct new vertices uniformly at random without duplicate $2$-hyperedges.
+\item \emph{Degree-preserving (DP) Maslov--Sneppen swaps}: To suppress local degree fluctuations at matched shortcut density, we execute $S_1(p_1)$ accepted pairwise two-edge swaps $(\{u_1,v_1\},\{u_2,v_2\}) \to (\{u_1,v_2\},\{u_2,v_1\})$ and $S_2(p_2)$ accepted triadic single-vertex exchanges between distinct triads, rejecting self-loops and duplicates~\cite{maslov2002specificity}. Setting $S_m(p_m) = \mathrm{round}[-(\lvert E_m\rvert / 2)\ln(1 - p_m)]$ for $0 < p_m < 1$ (and $4\lvert E_m\rvert$ swaps at $p_m = 1$) replaces an expected fraction $1 - (1 - 2/\lvert E_m\rvert)^{S_m} \approx p_m$ of ring elements while \emph{strictly preserving} $k_i^{(1)} \equiv 2r$ and $k_i^{(2)} \equiv 3\binom{r}{2}$ at every node $i$.
+\end{enumerate}
+Both protocols strictly conserve $|E_1|$ and $|E_2|$, and realizations with a disconnected joint $1$-skeleton are rejected.
+
+An important structural distinction must be emphasized~\cite{bick2023higher}. Only at $p_1 = p_2 = 0$ does $(E_1, E_2)$ satisfy the downward-closure property ($\{u,v,w\} \in E_2 \implies \{u,v\},\{v,w\},\{u,w\} \in E_1$) required of an abstract $2$-simplicial complex. Once $p_1 > 0$ or $p_2 > 0$, independent rewiring detaches triad boundaries from pairwise edges, producing general $(1,2)$-hypergraphs whose inter-order structural overlap is quantified by the boundary-inclusion fraction
+\begin{equation}
+\mathcal{O}_{12} = \frac{1}{3|E_2|}\sum_{\{u,v,w\}\in E_2}\left(A_{uv}^{(1)} + A_{vw}^{(1)} + A_{uw}^{(1)}\right).
+\label{eq:overlap}
+\end{equation}
+An unrewired triad retains each boundary edge in $E_1$ with probability $1 - p_1 + \mathcal{O}(N^{-1})$, whereas random pairs lie in $E_1$ with probability $2r/(N-1)$, giving $\langle\mathcal{O}_{12}(p_1, p_2)\rangle \approx (1-p_1)(1-p_2) + \frac{2r}{N-1}[1 - (1-p_1)(1-p_2)]$. Crucially, WS and DP rewiring exhibit nearly identical $\mathcal{O}_{12}$ across all $p_1$ (e.g., $\langle\mathcal{O}_{12}\rangle = 0.847$ vs.\ $0.859$ at $p_1=0.15$, and $0.422$ vs.\ $0.401$ at $p_1=0.60,\,p_2=0$ for $N=83$), ruling out global overlap differences as the cause of their divergent synchronization basins at $\sigma_\Delta < 1/3$.
+
+\subsection{Linear stability and hierarchical attractor classification}
+
+Linearizing Eq.~\eqref{eq:eom_sym} around full synchronization $\theta_0 = \dots = \theta_{N-1}$ gives $\delta\dot{\bm{\theta}} = J\,\delta\bm{\theta}$ with real symmetric negative-semidefinite Jacobian~\cite{lucas2020multiorder}
+\begin{equation}
+J = -\frac{\sigma_1}{\langle k^{(1)}\rangle} L^{(1)} - \frac{\sigma_2}{\langle k^{(2)}\rangle} L^{(2)},
+\label{eq:jacobian}
+\end{equation}
+where $L_{ij}^{(1)} = k_i^{(1)}\delta_{ij} - A_{ij}^{(1)}$ is the graph Laplacian and $L^{(2)}$ is the second-order Laplacian in which each triad $\{u,v,w\} \in E_2$ adds $+2$ to diagonals $(u,u),(v,v),(w,w)$ and $-1$ to the six off-diagonal pairs (so $L_{ii}^{(2)} = 2k_i^{(2)}$). Under asymmetric coupling [Eq.~\eqref{eq:eom_asym}], linearizing $\frac{1}{2}[\sin(2\theta_v-\theta_w-\theta_u)+\sin(2\theta_w-\theta_v-\theta_u)]$ gives diagonal slope $-1$ and off-diagonal slopes $+1/2$, yielding
+\begin{equation}
+J^{\mathrm{asym}} = -\frac{\sigma_1}{\langle k^{(1)}\rangle} L^{(1)} - \frac{\sigma_2^{\mathrm{asym}}}{2\langle k^{(2)}\rangle} L^{(2)}.
+\label{eq:jac_asym}
+\end{equation}
+Consequently, setting $\sigma_2^{\mathrm{asym}} = 2\sigma_2$ makes the entire $N\times N$ synchronization Jacobian $J^{\mathrm{asym}}$ \emph{identical} to $J$ on every hypergraph. Ordering eigenvalues as $\lambda_N \le \dots \le \lambda_2 < \lambda_1 = 0$, local linear stability is measured by $-\lambda_2 > 0$.
+
+To measure global basin stability, we integrate random initial states $\theta_i(0) \sim \mathcal{U}[-\pi, \pi)$ via a batched GPU fourth-order Runge--Kutta (RK4) solver with $\Delta t = 0.05$ and $T_{\max} = 600$ (extended up to $T_{\max}=2400$ for large-$N$ diffusive rings). Using Kuramoto--Daido order parameters $R_m = \lvert N^{-1}\sum_{j=0}^{N-1} e^{i m\theta_j}\rvert$ ($m=1,2$), ring winding number $q = \mathrm{round}[\sum_{j=0}^{N-1}\mathrm{wrap}(\theta_{j+1}-\theta_j)/(2\pi)]$, twisted order parameter $R_q = \lvert N^{-1}\sum_{j=0}^{N-1} e^{i(\theta_j - 2\pi q j/N)}\rvert$, and fixed-point stationarity $\max_i \lvert\dot{\theta}_i(T_{\max})\rvert < 10^{-2}$ (satisfied by $>99.8\%$ of trajectories), final states are assigned in strict decision order to four mutually exclusive classes:
+\begin{enumerate}
+\item \emph{Full synchronization} ($S_B \equiv S_B^{\mathrm{sync}}$): $R_1 > 0.999$ (which entails $q=0$ and stationarity);
+\item \emph{Twisted / quasi-twisted states} ($S_B^{\mathrm{twisted}}$): failing~(1), stationary ($\max_i\lvert\dot{\theta}_i\rvert < 10^{-2}$), $q \neq 0$, and $R_q > 0.95$;
+\item \emph{Two-cluster antiphase states} ($S_B^{\mathrm{2\text{-}clust}}$): failing~(1)--(2) with $R_2 > 0.95$ ($\theta_i \in \{\Psi, \Psi + \pi\}$ up to small finite-degree spreads);
+\item \emph{Multicluster / disordered states} ($S_B^{\mathrm{other}}$): all remaining $k$-cluster ($k \ge 3$) fixed points or non-stationary states.
+\end{enumerate}
+
+Figure~\ref{fig:baseline} validates our baseline on the unrewired $N=83,\,r=2$ ring, reproducing Ref.~\cite{zhang2024deeper} under both conserved [Fig.~\ref{fig:baseline}(a)] and additive [Fig.~\ref{fig:baseline}(b)] budgets. Figure~\ref{fig:baseline}(c) and Appendix~\ref{app:audit} demonstrate strict numerical convergence: when identical initial-condition tensors are integrated across $\Delta t \in \{0.05, 0.01\}$ and \texttt{FP32} versus \texttt{FP64}, $0.00\%$ of the $4096$ trajectories flip classification on either ring or small-world topologies, and doubling $T_{\max}$ to $1200$ shifts classification in only $0.17\%$ of slow separatrix trajectories.
+
+\section{Analytical Theory: Spectral Crossover and Microscopic \texorpdfstring{$\pi$}{pi}-Pinning}
+\label{sec:theory}
+
+\subsection{Perturbative and variational analysis of the spectral crossover}
+
+On the unrewired $r=2$ ring, $L^{(1)}$ and $L^{(2)}$ are circulant matrices simultaneously diagonalized by Fourier modes $v_j^{(q)} = N^{-1/2} e^{i 2\pi q j/N}$. Because each node shares two triads with its $\pm 1$ neighbors and one triad with its $\pm 2$ neighbors, the exact ring eigenvalues are
+\begin{align}
+\mu_q^{(1)} &= 2\left(1 - \cos\frac{2\pi q}{N}\right) + 2\left(1 - \cos\frac{4\pi q}{N}\right), \nonumber\\
+\mu_q^{(2)} &= 4\left(1 - \cos\frac{2\pi q}{N}\right) + 2\left(1 - \cos\frac{4\pi q}{N}\right).
+\label{eq:ring_disp}
+\end{align}
+Expanding the slowest non-zero mode ($q = \pm 1$, $\alpha = 2\pi/N \ll 1$) with $\langle k^{(1)}\rangle = 4$ and $\langle k^{(2)}\rangle = 3$ gives $\mu_1^{(1)}/4 = \frac{5}{4}\alpha^2 + \mathcal{O}(\alpha^4)$ and $\mu_1^{(2)}/3 = 2\alpha^2 + \mathcal{O}(\alpha^4)$, so under $\sigma_1 = 1-\sigma_\Delta$ and $\sigma_2 = \sigma_\Delta$,
+\begin{equation}
+-\lambda_2(\sigma_\Delta; 0, 0) = \left(\frac{5}{4} + \frac{3}{4}\sigma_\Delta\right)\left(\frac{2\pi}{N}\right)^2 + \mathcal{O}(N^{-4}),
+\label{eq:ring_lam2}
+\end{equation}
+confirming a $+60\%$ linear-stability gain from $\sigma_\Delta=0$ to $1$ on the ring [Fig.~\ref{fig:baseline}(a)].
+
+Once $p_1, p_2 > 0$, the normalized Laplacians $\tilde{L}^{(m)} \equiv L^{(m)}/\langle k^{(m)}\rangle$ no longer commute, and $-\lambda_2$ is governed by the Courant--Fischer variational minimum
+\begin{equation}
+-\lambda_2 = \min_{\substack{\bm{x}\perp\bm{1}\\ \lVert\bm{x}\rVert_2 = 1}} \bm{x}^{\mathsf{T}}\left[(1 - \sigma_\Delta)\tilde{L}^{(1)} + \sigma_\Delta \tilde{L}^{(2)}\right]\bm{x}.
+\label{eq:courant}
+\end{equation}
+Simply equating the prefactors $\sigma_1/\langle k^{(1)}\rangle = \sigma_2/\langle k^{(2)}\rangle$ gives a heuristic coupling-weight reference scale
+\begin{equation}
+\sigma_\Delta^{\mathrm{wt}} = \frac{\langle k^{(2)}\rangle}{\langle k^{(1)}\rangle + \langle k^{(2)}\rangle} = \frac{3}{7} \approx 0.429 \quad (r=2),
+\label{eq:sigma_star}
+\end{equation}
+but does not by itself establish equality of spectral gaps because $\tilde{L}^{(1)}$ and $\tilde{L}^{(2)}$ have distinct traces and shortcut statistics. Specifically, since $L_{ii}^{(1)} = k_i^{(1)}$ whereas $L_{ii}^{(2)} = 2k_i^{(2)}$, the normalized traces satisfy $\mathrm{Tr}(\tilde{L}^{(1)}) = N$ versus $\mathrm{Tr}(\tilde{L}^{(2)}) = 2N$. For a uniformly random hypergraph on the $(N-1)$-dimensional transverse subspace $\bm{1}^\perp$ (projector $P_\perp = I - N^{-1}\bm{1}\bm{1}^{\mathsf{T}}$), $\mathbb{E}[\tilde{L}_{\mathrm{rand}}^{(1)}] = \frac{N}{N-1}P_\perp$ whereas $\mathbb{E}[\tilde{L}_{\mathrm{rand}}^{(2)}] = \frac{2N}{N-1}P_\perp$. Applying first-order Rayleigh--Schr\"odinger perturbation theory on the degenerate $q = \pm 1$ ring eigenspace $\mathcal{V}_1$ yields the expected shortcut Rayleigh quotient
+\begin{align}
+\mathbb{E}\!\left[\bm{v}^{\mathsf{T}}(-J)\bm{v}\right] ={}& (1-p_1)(1-\sigma_\Delta)\frac{\mu_1^{(1)}}{\langle k^{(1)}\rangle} \nonumber\\
+& + (1-p_2)\sigma_\Delta\frac{\mu_1^{(2)}}{\langle k^{(2)}\rangle} \nonumber\\
+& + \frac{N}{N-1}\left[(1-\sigma_\Delta)p_1 + 2\sigma_\Delta p_2\right].
+\label{eq:rayleigh_pert}
+\end{align}
+Neglecting $\mathcal{O}(N^{-2})$ ring dispersion relative to $\mathcal{O}(1)$ shortcuts, equating $p_1$-only ($p_1=p,\,p_2=0$) and $p_2$-only ($p_1=0,\,p_2=p$) in Eq.~\eqref{eq:rayleigh_pert} yields a first-order perturbative crossover $\sigma_{\Delta,\mathrm{pert}}^* = 1/3 \approx 0.333$.
+
+At finite $p$, Courant--Fischer minimization~\eqref{eq:courant} falls below the first-order expectation~\eqref{eq:rayleigh_pert} due to Fiedler-mode localization on unrewired ring segments~\cite{monasson1999diffusion}, making the empirical locus $\sigma_\Delta^\times(p)$ [defined by $-\lambda_2(p,0;\sigma_\Delta^\times) = -\lambda_2(0,p;\sigma_\Delta^\times)$] depend on $p$, $r$, and the rewiring operator [inset of Fig.~\ref{fig:slices1d}(b)]:
+\begin{enumerate}
+\item Under WS rewiring at $r=2$ ($N=83$), each rewired triad relocates two random vertices, closely tracking the perturbative value $\sigma_\Delta^\times(p) \in [0.33, 0.37]$ across $p \in [0.10, 1.0]$ (shifting mildly to $0.35$ at $N=167$ and $0.28$ at $r=3$, where $|E_2|=|E_1|=3N$).
+\item Under DP rewiring at $r=2$, a single-vertex exchange between two ring triads leaves one intact local pair per triad, producing fewer independent long-range chords at small $p_2$ than pairwise swaps; thus $\sigma_\Delta^\times(p)$ starts near $0.60$--$0.72$ at small $p$ before descending across $\sigma_\Delta^{\mathrm{wt}} = 3/7$ to $0.285$ at $p=1$.
+\end{enumerate}
+Overall, $\sigma_\Delta \in [1/3, 3/7]$ serves as the characteristic spectral crossover band separating pairwise-dominated ($\sigma_\Delta \lesssim 0.33$) from triadic-dominated ($\sigma_\Delta \gtrsim 0.45$) linear-stability enhancement on WS hypergraphs.
+
+\subsection{Well-mixed intra- and inter-cluster thresholds vs.\ sparse networks}
+
+To understand why triadic shortcuts fail to expand $S_B$, consider binary antiphase configurations $\theta_i^* \in \{0, \pi\}$, which are exact equilibria of both Eqs.~\eqref{eq:eom_sym} and~\eqref{eq:eom_asym}. In a well-mixed hypergraph where a majority fraction $\rho \in (1/2, 1)$ occupies $\theta = 0$ and $1 - \rho$ occupies $\theta = \pi$, linear stability requires damping of both \emph{intra-cluster} transverse fluctuations and the \emph{collective inter-cluster} phase difference $\delta = \Theta_0 - \Theta_\pi$:
+\begin{enumerate}
+\item \emph{Intra-cluster transverse mode}: Pairwise links contribute $+(1-\sigma_\Delta)(2\rho - 1) > 0$ (destabilizing the minority $\pi$-cluster), whereas symmetric triadic coupling $\sin(\theta_v+\theta_w-2\theta_i)$ contributes $-2\sigma_\Delta[\rho^2 - 2\rho(1-\rho) + (1-\rho)^2] = -2\sigma_\Delta(2\rho - 1)^2 < 0$, giving
+\begin{equation}
+\lambda_{\mathrm{intra}}(\rho) = (2\rho - 1)\left[(1 - \sigma_\Delta) - 2\sigma_\Delta(2\rho - 1)\right].
+\label{eq:mf_intra}
+\end{equation}
+\item \emph{Collective inter-cluster mode}: Under uniform intra-cluster phases, the relative separation $\delta$ obeys
+\begin{align}
+\dot{\delta} ={}& -\left[(1-\sigma_\Delta) + 4\sigma_\Delta\rho(1-\rho)\right]\sin\delta \nonumber\\
+& - \sigma_\Delta\left[\rho^2 + (1-\rho)^2\right]\sin 2\delta.
+\label{eq:delta_dyn}
+\end{align}
+Linearizing Eq.~\eqref{eq:delta_dyn} around $\delta = \pi$ gives the inter-cluster growth rate
+\begin{equation}
+\lambda_{\mathrm{rel}}(\rho) = (1 - \sigma_\Delta) - 2\sigma_\Delta(2\rho - 1)^2.
+\label{eq:mf_rel}
+\end{equation}
+\end{enumerate}
+Because $(2\rho-1)^2 < 2\rho-1$ for $\rho \in (1/2, 1)$, collective inter-cluster stability $\lambda_{\mathrm{rel}}(\rho) < 0$ is strictly more stringent than Eq.~\eqref{eq:mf_intra} at intermediate $\rho$; however, as $\rho \to 1^-$ (the single-defect limit), both criteria converge to the identical well-mixed threshold
+\begin{equation}
+\sigma_{\Delta,c}^{\mathrm{MF}} = \frac{1}{3}.
+\label{eq:sigma_crit}
+\end{equation}
+Under asymmetric coupling [Eq.~\eqref{eq:eom_asym}], $2\theta_j \equiv 0 \pmod{2\pi}$ on $\{0,\pi\}^N$, so triadic terms yield $+\frac{1}{2}\sigma_2^{\mathrm{asym}}(2\rho-1) > 0$ and universally destabilize antiphase clusters.
+
+Crucially, Eq.~\eqref{eq:sigma_crit} applies to well-mixed backgrounds and isolated single-node flips on degree-regular graphs, \emph{not} to arbitrary multi-node clusters on sparse hypergraphs. On a $(4,3)$-regular hypergraph with $p_2 = 0$ and large $p_1$, local ring triads remain intact while pairwise links are randomized; a contiguous triplet of adjacent oscillators flipped simultaneously to $\pi$ shares internal triads that lower pairwise boundary frustration relative to well-mixed expectation, permitting a small residual population of multi-node two-cluster states even at $\sigma_\Delta = 0.25 < 1/3$ (Sec.~\ref{sec:controls}).
+
+\subsection{Exact binary-cluster Jacobian and frozen-background \texorpdfstring{$\pi$}{pi}-pinning}
+
+On a general hypergraph $(E_1, E_2)$, let $\theta_i^* = s_i \pi$ ($s_i \in \{0, 1\}$) be any binary equilibrium with Ising variables $\varsigma_i = (-1)^{s_i} \in \{+1, -1\}$. Differentiating Eq.~\eqref{eq:eom_sym} yields the exact $N\times N$ Jacobian $J(\bm{s}) = J^{(1)}(\bm{s}) + J^{(2)}(\bm{s})$. Each pairwise edge $\{u,v\} \in E_1$ contributes $\cos[(s_v-s_u)\pi] = \varsigma_u\varsigma_v$, i.e., $J_{uv}^{(1)} = J_{vu}^{(1)} = (\sigma_1/\langle k^{(1)}\rangle)\varsigma_u\varsigma_v$ and $J_{uu}^{(1)} = -\sum_v J_{uv}^{(1)}$. Each triad $\{u,v,w\} \in E_2$, since $\cos[(s_v+s_w-2s_u)\pi] = \varsigma_v\varsigma_w$, contributes to row $u$ via
+\begin{align}
+J_{uu}^{(2)}(\bm{s}) &= -\frac{2\sigma_2}{\langle k^{(2)}\rangle}\sum_{\{u,v,w\}\in E_2} \varsigma_v\varsigma_w, \nonumber\\
+J_{uv}^{(2)}(\bm{s}) &= \frac{\sigma_2}{\langle k^{(2)}\rangle}\sum_{\{u,v,w\}\in E_2} \varsigma_v\varsigma_w \quad (v \neq u).
+\label{eq:full_2cl_jac}
+\end{align}
+Note that $J(\bm{s})$ is generally \emph{non-symmetric} for mixed configurations ($\varsigma_v\varsigma_w \neq \varsigma_u\varsigma_w$) while preserving the rotational zero mode $J(\bm{s})\bm{1} = \bm{0}$. Full linear stability of $\bm{\theta}^* = \bm{s}\pi$ requires all $N-1$ transverse eigenvalues to lie in the open left half-plane:
+\begin{equation}
+\lambda_{\max}^{\perp}(\bm{s}) \equiv \max_{\lambda \in \mathrm{spec}(J(\bm{s}))\setminus\{0\}} \mathrm{Re}\,\lambda < 0.
+\label{eq:full_stab}
+\end{equation}
+
+For a single-node antiphase soliton at node $i$ ($\bm{s} = \bm{e}_i$, $\varsigma_i = -1$, $\varsigma_{j\neq i} = +1$), the diagonal entry $J_{ii}(\bm{e}_i)$ corresponds to holding all $N-1$ neighbors frozen at $\theta_j = 0$:
+\begin{equation}
+\lambda_i^{(\pi)} \equiv J_{ii}(\bm{e}_i) = \frac{1-\sigma_\Delta}{\langle k^{(1)}\rangle}\,k_i^{(1)} - \frac{2\sigma_\Delta}{\langle k^{(2)}\rangle}\,k_i^{(2)}.
+\label{eq:lam_pi}
+\end{equation}
+While $\lambda_i^{(\pi)} < 0$ is a necessary frozen-background condition rather than a sufficient guarantee of Eq.~\eqref{eq:full_stab}, Schur-complement perturbation of $J(\bm{e}_i)$ shows that neighbor relaxation shifts $\lambda_i^{(\pi)}$ only at second order $\mathcal{O}(c_1^2 / |J_{jj}|) > 0$. Consequently, node $i$ becomes locally $\pi$-pinnable ($\lambda_i^{(\pi)} < 0$) whenever
+\begin{equation}
+\frac{k_i^{(1)}}{k_i^{(2)}} < \eta_{\mathrm{crit}}(\sigma_\Delta) \equiv \frac{2\langle k^{(1)}\rangle \sigma_\Delta}{\langle k^{(2)}\rangle (1 - \sigma_\Delta)} = \frac{8}{3}\frac{\sigma_\Delta}{1 - \sigma_\Delta} \quad (r=2).
+\label{eq:pin_ineq}
+\end{equation}
+A single $\pi$-pinned oscillator lowers $R_1$ to $(N-2)/N$ ($0.976 < 0.999$ at $N=83$) while keeping $R_2 = 1.000 > 0.95$. At $\sigma_\Delta = 0.25 < 1/3$, $\eta_{\mathrm{crit}} = 8/9 \approx 0.889$: degree-regular $(4,3)$ graphs have $k_i^{(1)}/k_i^{(2)} \equiv 4/3 > 8/9$ ($\lambda_i^{(\pi)} = +0.25 > 0$), forbidding single-node traps, whereas WS pairwise endpoint detachment creates ``degree-starved'' nodes with $k_i^{(1)} \in \{0, 1, 2\}$ and $k_i^{(2)} = 3$ ($k_i^{(1)}/k_i^{(2)} \le 2/3 < 8/9$), nucleating stable $\pi$-solitons.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_1d_asymmetry_slices.pdf}
+\caption{Order-dependent reshaping of local linear stability $-\lambda_2(p)$ [top row, (a)--(d)] and global synchronization basin $S_B(p)$ [bottom row, (e)--(h)] across 1D WS rewiring paths: pairwise-only ($p_1=p,\,p_2=0$, blue circles), triadic-only ($p_1=0,\,p_2=p$, vermilion squares), and simultaneous rewiring ($p_1=p_2=p$, green triangles) on $N=83,\,r=2$ hypergraphs ($M=8$ realizations $\times B=1024$ initial conditions per point; bands show $\pm 1$ standard error). Inset in~(b): dense empirical spectral crossover locus $\sigma_\Delta^\times(p)$ ($64$ realizations per point) for WS (blue) and DP (green) rewiring compared against the first-order perturbative threshold $1/3$ (dash-dotted orange) and coupling-weight reference $3/7$ (dotted black).}
+\label{fig:slices1d}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_attractor_pareto.pdf}
+\caption{Competing attractor partition, Pareto trade-off loops, and steady-state oscillator profiles at $\sigma_\Delta = 0.40$ ($N=83,\,r=2$). (a)~Pairwise WS rewiring ($p_2=0$) eliminates twisted states ($q\neq 0$, amber) by $p_1 \approx 0.07$, expanding synchrony (blue) before degree-starved $\pi$-defects create a dominant two-cluster regime (purple) at $p_1 \ge 0.30$. (b)~Triadic WS rewiring ($p_1=0$) preserves $k_i^{(1)}\equiv 4$, suppressing two-cluster states while fragmenting twisted waves into multicluster fixed points (gray). (c)~Simultaneous rewiring ($p_1=p_2$). (d)~Parametric trajectories in the $(-\lambda_2, S_B)$ plane as $p: 0 \to 1$. (e)--(h)~Representative steady-state phase profiles $\theta_j^*$ versus ring index $j$ for unison synchrony~(e), a smooth $q\neq 0$ twisted wave~(f), a $\pi$-pinned two-cluster soliton~(g), and a multicluster fixed point~(h).}
+\label{fig:pareto}
+\end{figure*}
+
+\section{Order-Dependent Rewiring Phase Diagrams}
+\label{sec:results_phase}
+
+\subsection{One-dimensional rewiring slices and attractor profiles}
+
+Figure~\ref{fig:slices1d} examines $-\lambda_2(p)$ and $S_B(p)$ across $\sigma_\Delta \in \{0.25, 0.40, 0.50, 0.70\}$ under WS rewiring (ensemble convergence verified against $M=16$ realizations in Sec.~\ref{sec:controls} and $M=48$ spectral ensembles). In Figs.~\ref{fig:slices1d}(a)--\ref{fig:slices1d}(d), $-\lambda_2(p)$ transitions smoothly across the predicted crossover band: at $\sigma_\Delta = 0.25 < 1/3$, $p_1$-only exceeds $p_2$-only across all $p$ ($0.354$ vs.\ $0.289$ at $p=1$); at $\sigma_\Delta = 0.40$, the two curves remain close with $p_2$ overtaking $p_1$ gently above $p \approx 0.45$ consistent with $\sigma_\Delta^\times(p) \approx 0.34$--$0.37$ [inset of Fig.~\ref{fig:slices1d}(b)]; and at $\sigma_\Delta = 0.50$ and $0.70$, $p_2$-only dominates strongly ($0.262$ vs.\ $0.135$ at $p=0.60,\,\sigma_\Delta=0.70$). Simultaneous rewiring ($p_1=p_2=p$) grows steepest at small $p$ via additive shortcut channels in Eq.~\eqref{eq:rayleigh_pert}, but sags as $p \to 1$ [Fig.~\ref{fig:slices1d}(d)] when randomizing both layers removes the ring backbone and generates low-degree spectral bottlenecks.
+
+Globally [Figs.~\ref{fig:slices1d}(e)--\ref{fig:slices1d}(h)], $p_1$ and $p_2$ act in starkly opposite ways. Small pairwise rewiring ($p_1 \in [0.07, 0.25]$) creates a pronounced \emph{small-world synchronization peak}, elevating $S_B$ from $0.378$ to $0.878 \pm 0.026$ at $\sigma_\Delta=0.25$, from $0.446$ to $0.594 \pm 0.041$ at $\sigma_\Delta=0.40$, and from $0.574$ to $0.681 \pm 0.028$ at $\sigma_\Delta=0.50$. By contrast, WS triadic rewiring monotonically reduces $S_B$ despite matched or deeper $-\lambda_2$. Beyond $p_1 \gtrsim 0.30$, however, $p_1$-only curves suffer severe over-rewiring collapse---falling to $S_B = 0.115$ at $\sigma_\Delta=0.25,\,p_1=1$ and dropping below $p_2$-only over $p \in [0.30, 0.60]$ at $\sigma_\Delta \in \{0.40, 0.50\}$.
+
+Figure~\ref{fig:pareto} resolves the competing attractors and their microscopic spatial structure at $\sigma_\Delta = 0.40$. Under $p_1$-only rewiring [Fig.~\ref{fig:pareto}(a)], pairwise chords destabilize smooth $q \neq 0$ twisted waves [Fig.~\ref{fig:pareto}(f)] by $p_1 \approx 0.07$ in favor of unison [Fig.~\ref{fig:pareto}(e)], before degree-starved oscillators pin at $\pm\pi$ [Fig.~\ref{fig:pareto}(g)] to form a massive two-cluster phase ($S_B^{\mathrm{2\text{-}clust}} > 0.65$) for $p_1 \ge 0.25$. Under $p_2$-only rewiring [Fig.~\ref{fig:pareto}(b)], $k_i^{(1)} \equiv 4$ suppresses two-cluster states below $5\%$, but long-range triadic forces convert twisted waves into disordered multicluster equilibria [Fig.~\ref{fig:pareto}(h), $S_B^{\mathrm{other}} > 0.80$], tracing a monotonic ``deeper-but-smaller'' curve in the $(-\lambda_2, S_B)$ plane [Fig.~\ref{fig:pareto}(d)].
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig4_2d_phase_diagram.pdf}
+\caption{Two-dimensional $(p_1, p_2)$ phase diagram on $N=83,\,r=2$ WS hypergraphs at $\sigma_\Delta = 0.40$ evaluated on a $15\times 15 = 225$ non-uniform grid ($M=16$ realizations $\times B=1024$ trajectories per point; white dots mark exact evaluated grid coordinates, and dashed white lines denote $p_1 = p_2$). (a)~Linear stability $-\lambda_2(p_1, p_2)$ remains nearly symmetric across the diagonal. (b)~Global synchronization basin $S_B^{\mathrm{sync}}(p_1, p_2)$ exhibits strong off-diagonal asymmetry, peaking at $S_B = 0.626$ at $(0.16, 0.03)$ (dotted orange contour bounds $S_B^{\mathrm{twisted}} > 0.15$). (c)~Two-cluster basin $S_B^{\mathrm{2\text{-}clust}}(p_1, p_2)$ concentrates in the pairwise-rewired sector ($p_1 \in [0.25, 0.55]$). (d)~Multicluster basin $S_B^{\mathrm{other}}(p_1, p_2)$ dominates at large $p_2$.}
+\label{fig:phase2d}
+\end{figure*}
+
+\subsection{Two-dimensional \texorpdfstring{$(p_1, p_2)$}{(p1, p2)} phase diagram}
+
+Figure~\ref{fig:phase2d} maps $(p_1, p_2) \in [0, 1]^2$ across $15\times 15 = 225$ explicitly marked grid points ($16\,384$ trajectories per point; Table~\ref{tab:regimes}) at $\sigma_\Delta = 0.40$. Whereas $-\lambda_2(p_1, p_2)$ contours run nearly orthogonal to $p_1 = p_2$ [Fig.~\ref{fig:phase2d}(a)], the global basin landscape [Figs.~\ref{fig:phase2d}(b)--\ref{fig:phase2d}(d)] splits into four distinct regions: (i)~a twisted-wave pocket near $(p_1 \lesssim 0.05,\,p_2 \lesssim 0.10)$; (ii)~an off-diagonal \emph{small-world synchronization island} below $p_1 = p_2$, peaking at $S_B^{\mathrm{sync}} = 0.626$ at $(0.16, 0.03)$; (iii)~a two-cluster dome peaking at $S_B^{\mathrm{2\text{-}clust}} = 0.673$ around $(0.40, 0.16)$ that vanishes along $p_1 = 0$; and (iv)~a multicluster region ($S_B^{\mathrm{other}} > 0.90$) across the high-$p_2$, low-$p_1$ sector.
+
+\begin{table}[b]
+\caption{Representative regimes across $(p_1, p_2)$ at $\sigma_\Delta = 0.40$ ($N=83,\,r=2$, WS rewiring, $16\,384$ trajectories per point), contrasting $-\lambda_2$ against global attractor fractions.}
+\label{tab:regimes}
+\begin{ruledtabular}
+\begin{tabular}{lccccc}
+Regime $(p_1, p_2)$ & $-\lambda_2$ & $S_B^{\mathrm{sync}}$ & $S_B^{\mathrm{twisted}}$ & $S_B^{\mathrm{2\text{-}clust}}$ & $S_B^{\mathrm{other}}$ \\
+\colrule
+Ring $(0.00, 0.00)$      & $0.0089$ & $0.436$ & $0.564$ & $0.000$ & $0.000$ \\
+SW island $(0.16, 0.03)$ & $0.0655$ & $\mathbf{0.626}$ & $0.000$ & $0.175$ & $0.198$ \\
+Triadic $(0.03, 0.16)$   & $0.0729$ & $0.415$ & $0.001$ & $0.014$ & $0.570$ \\
+2-Cluster $(0.40, 0.16)$ & $0.1872$ & $0.066$ & $0.000$ & $\mathbf{0.673}$ & $0.261$ \\
+High-$p_2$ $(0.00, 0.75)$& $0.2828$ & $0.019$ & $0.000$ & $0.050$ & $\mathbf{0.931}$ \\
+Random $(1.00, 1.00)$    & $0.2214$ & $0.000$ & $0.000$ & $0.268$ & $0.732$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\section{Mechanistic Controls, Microscopic Verification, and Scaling}
+\label{sec:controls}
+
+\subsection{Interaction range \texorpdfstring{$r=3$}{r=3} and spectrum-matched asymmetric coupling}
+
+Figure~\ref{fig:robust} tests structural generality and isolates the role of the $-2\theta_i$ harmonic at $\sigma_\Delta = 0.40$. Comparing $N=83$ and $N=167$ [Fig.~\ref{fig:robust}(a)], the unrewired ring obeys diffusive scaling $-\lambda_2(83)/(-\lambda_2(167)) = 4.050 \approx (167/83)^2 = 4.048$, while pairwise shortcuts at $N=167$ amplify $S_B$ tenfold from $0.031$ ($p=0$) to $0.311$ ($p_1=0.10$), nearly triple the triadic value ($0.114$). Increasing range to $r=3$ [$\langle k^{(1)}\rangle=6,\,\langle k^{(2)}\rangle=9$, Fig.~\ref{fig:robust}(b)] places neighborhoods deeper into the $\sigma_\Delta = 0.40 > 1/3$ regime: $p_1$ rewiring immediately nucleates two-cluster states, whereas reduced relative degree fluctuations at $\langle k^{(2)}\rangle = 9$ allow $p_2$-only rewiring to sustain $S_B \approx 0.44$ up to $p_2 = 0.50$ while boosting $-\lambda_2$ twentyfold ($0.0166 \to 0.327$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig5_robustness_and_mechanism.pdf}
+\caption{Structural robustness and linear-spectrum-matched harmonic control at $\sigma_\Delta = 0.40$. (a)~System-size check ($N=83$ solid vs.\ $N=167$ dotted). (b)~Denser hypergraphs ($r=3,\,\langle k^{(1)}\rangle=6,\,\langle k^{(2)}\rangle=9$, solid) versus $r=2$ (faint dotted). (c),(d)~Comparison of symmetric coupling $\sin(\theta_j+\theta_l-2\theta_i)$ [solid], spectrum-matched asymmetric coupling $2\sin(2\theta_j-\theta_l-\theta_i)$ [dashed, sharing the \emph{exact same} synchronization Jacobian $J$ on every graph], and unscaled $\sin(2\theta_j-\theta_l-\theta_i)$ [dotted] ($N=83,\,r=2$). In~(c), symmetric and $2\times$-matched asymmetric $-\lambda_2(p)$ curves coincide up to realization sampling, yet in~(d) removing the $-2\theta_i$ second harmonic restores $S_B \to 0.9995$ ($p_1$), $0.9965$ ($p_1=p_2$), and $0.759$ ($p_2$).}
+\label{fig:robust}
+\end{figure*}
+
+Figures~\ref{fig:robust}(c) and~\ref{fig:robust}(d) test whether global collapse stems from linear coupling strength or nonlinear harmonic structure. Because unscaled $\sin(2\theta_j-\theta_l-\theta_i)$ ($\sigma_2^{\mathrm{asym}} = \sigma_\Delta$) halves the triadic term in Eq.~\eqref{eq:jac_asym}, it yields shallower $-\lambda_2$ alongside high $S_B$ [dotted curves]. Crucially, we also evaluate the \emph{spectrum-matched} protocol $2\sin(2\theta_j-\theta_l-\theta_i)$ ($\sigma_2^{\mathrm{asym}} = 2\sigma_\Delta$, dashed curves), which possesses the \emph{exact same} $N\times N$ synchronization Jacobian $J$ as Eq.~\eqref{eq:eom_sym} [overlapping solid and dashed curves in Fig.~\ref{fig:robust}(c)]. Despite identical linear spectra, eliminating the $\pi$-periodic $-2\theta_i$ self-harmonic completely prevents high-$p$ collapse [Fig.~\ref{fig:robust}(d)]: $S_B$ climbs monotonically to $0.9995$ ($p_1=0.75$), $0.9965$ ($p_1=p_2=0.50$), and $0.759$ ($p_2=1.0$, exceeding the symmetric $0.0006$ by $>1260$-fold), with $S_B^{\mathrm{2\text{-}clust}} \equiv 0$. Nonlinear harmonic degeneracy, rather than any linear spectral property, thus governs global basin collapse.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{fig6_degree_preserving_and_fss.pdf}
+\caption{Degree-preserving Maslov--Sneppen control, matched-$\sigma_\Delta$ pinning atlas, and seven-size scaling up to $N=503$. (a)~Subcritical $\sigma_\Delta = 0.25 < 1/3$ ($N=83,\,r=2,\,M=16,\,16\,384$ trajectories per point): \texttt{DP} rewiring (solid) suppresses high-$p_1$ collapse ($S_B = 0.996$ at $p_1=0.55$ and $0.819$--$0.863$ at $p=1.0$, versus $0.050$--$0.097$ for \texttt{WS}, dotted), whereas \texttt{DP} $p_2$-only still decays to $0.165$. (b)~Supercritical $\sigma_\Delta = 0.40 > 1/3$, where homogeneous $\pi$-traps prevail as $p \to 1$ while \texttt{DP} $p_2$-only develops a small-world peak ($S_B = 0.595$ at $p_2=0.38$). (c)~High-resolution $31\times 31$ WS atlas ($M=48$ realizations/point) at $\sigma_\Delta = 0.25$, overlaying monotonic $-\lambda_2^{\mathrm{WS}}$ contours onto the percentage of $\pi$-pinnable nodes $\langle f_{\mathrm{pin}}\rangle$ [$\lambda_i^{(\pi)} < 0$] at the same $\sigma_\Delta = 0.25$. (d)~Finite-size scaling across seven prime sizes $N \in \{41, 83, 127, 167, 251, 379, 503\}$ at $\sigma_\Delta = 0.25$, contrasting the robust finite-size synchronization plateau of \texttt{DP} $p_1=0.60$ ($S_B = 0.977$ at $N=503$) against exponential decay $A e^{-aN}$ (thin solid magenta curve, $R^2 = 0.995$) in \texttt{WS} $p_1=0.60$ ($S_B = 0.0072$ at $N=503$).}
+\label{fig:dp_fss}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig8_microscopic_pinning_theory.pdf}
+\caption{Microscopic verification of degree-starvation $\pi$-pinning and full binary-cluster spectral stability. (a)~Single-node effective potential $U_i(\theta_i) - U_i(0)$ against a synchronized bulk: regular $(4,3)$ nodes at $\sigma_\Delta=0.25$ are monostable (green), degree-starved $(1,3)$ nodes at $\sigma_\Delta=0.25$ form deep $\pi$-traps (dash-dotted purple), and regular $(4,3)$ nodes at $\sigma_\Delta=0.40$ form shallow $\pi$-wells bounded by adjacent saddles $\pm(\pi - \phi_s)$ (orange dots). Inset: restoring torque $\tau(\phi)$ on $\phi = \theta_i - \pi \in [0, \pi]$ at $\sigma_\Delta=0.40$, highlighting the local saddle-node escape barrier $|\omega_{\mathrm{esc}}^{(\pi)}| = 0.0533$ on $(0, \phi_s)$ (shaded). (b)~Fixed-topology local-degree normalization [$\sigma_1/\max(k_i^{(1)},1),\,\sigma_2/\max(k_i^{(2)},1)$] on identical WS graphs at $\sigma_\Delta=0.25$: restoring per-node coupling balance lifts $S_B$ from $0.505$ to $0.993$ at $p_1=0.55$ and tracks the non-isolation ceiling $1 - P(\exists i: k_i^{(1)}=0)$ (dashed black) at $p_1 \ge 0.75$. (c)~Empirical per-node $\pi$-pinning probability across $2656$ nodes ($32$ WS graphs $\times 1024$ trials at $p_1=0.60,\,\sigma_\Delta=0.25$) versus $\lambda_i^{(\pi)}$; inset shows $64$-fold enrichment for $\lambda_i^{(\pi)} < 0$ ($0.078$ vs.\ $0.0012$). (d)~Exact $N\times N$ single-soliton transverse eigenvalue $\lambda_{\max}^{\perp}(\bm{e}_i)$ [Eq.~\eqref{eq:full_stab}] versus diagonal $\lambda_i^{(\pi)}$ ($96.5\%$ sign agreement); inset histogram shows $\lambda_{\max}^{\perp}(\bm{s})$ on converged multi-defect two-cluster attractors ($93\%$ strictly $< 0$).}
+\label{fig:micro_theory}
+\end{figure*}
+
+\subsection{Degree-preserving rewiring, local-degree normalization, and microscopic verification}
+
+Holding symmetric $\sin(\theta_j+\theta_l-2\theta_i)$ fixed, Fig.~\ref{fig:dp_fss} compares WS endpoint rewiring against degree-preserving (\texttt{DP}) swaps ($M=16$ realizations per point). At $\sigma_\Delta = 0.25 < 1/3$ [Fig.~\ref{fig:dp_fss}(a)], every \texttt{DP} node maintains $\lambda_i^{(\pi)} \equiv +0.25 > 0$ ($f_{\mathrm{pin}} \equiv 0$), whereas WS endpoint detachment produces up to $\langle f_{\mathrm{pin}}\rangle \approx 26\%$ $\pi$-pinnable nodes even as $-\lambda_2^{\mathrm{WS}}$ increases monotonically across $(p_1, p_2)$ [Fig.~\ref{fig:dp_fss}(c)]. Suppressing degree fluctuations eliminates the high-$p_1$ collapse: \texttt{DP} $p_1$-only reaches $S_B = 0.996 \pm 0.002$ at $p_1 = 0.55$, retaining $S_B = 0.819$ at $p_1 = 1.0$ (where the residual $S_B^{\mathrm{2\text{-}clust}} = 0.164$ reflects multi-node $\pi$-clusters stabilized on intact local ring triads as $\mathcal{O}_{12} \to 0.048$). Meanwhile, \texttt{DP} $p_2$-only still drops to $S_B = 0.165$ at $p_2 = 1.0$ despite strict $(4,3)$-regularity, showing that triadic shortcut frustration into multicluster states is intrinsic. At $\sigma_\Delta = 0.40 > 1/3$ [Fig.~\ref{fig:dp_fss}(b)], $\lambda_{\mathrm{hom}}^{(\pi)} = -0.20 < 0$ allows $\pi$-defects even on regular graphs once $p_1 \to 1$ reduces $\mathcal{O}_{12}$, yet \texttt{DP} rewiring raises peak synchrony to $0.763$ ($p_1=0.25$) and uncovers a moderate-$p_2$ peak ($0.595$ at $p_2=0.38$).
+
+Because \texttt{DP} and \texttt{WS} ensembles could still differ in subtle higher-order cycle correlations despite sharing matched $\mathcal{O}_{12}$, Fig.~\ref{fig:micro_theory} provides direct microscopic and fixed-graph tests of degree-starvation $\pi$-pinning:
+\begin{enumerate}
+\item \emph{Fixed-topology local-degree normalization} [Fig.~\ref{fig:micro_theory}(b)]: On the \emph{exact same} WS rewired graphs and initial states ($\sigma_\Delta = 0.25,\,p_2=0$), replacing global mean-degree weights $\sigma_m/\langle k^{(m)}\rangle$ with local-degree weights $\sigma_m/\max(k_i^{(m)}, 1)$ leaves path lengths, clustering, degree assortativity, and $\mathcal{O}_{12}$ strictly unchanged while restoring $\lambda_i^{(\pi)} = (1 - 3\sigma_\Delta) = +0.25 > 0$ at every node with $k_i^{(1)} \ge 1$. This single change rescues $S_B$ from $0.505$ to $\mathbf{0.993}$ at $p_1 = 0.55$ (matching \texttt{DP}'s $0.996$). For $p_1 \ge 0.75$, a fraction $P(\exists i: k_i^{(1)} = 0) = 0.438$ of WS graphs contain a completely pairwise-isolated node ($A_{ij}^{(1)} \equiv 0$) that experiences zero pairwise torque under any finite local weight; remarkably, local-degree-normalized $S_B$ at $p_1=1.0$ ($0.560$) hits the exact non-isolation ceiling $1 - 0.438 = 0.562$.
+\item \emph{Node-by-node conditional pinning} [Fig.~\ref{fig:micro_theory}(c)]: Across $32$ WS hypergraphs ($2656$ nodes, $32\,768$ trajectories at $p_1=0.60,\,\sigma_\Delta=0.25$), empirical antiphase trapping turns on sharply below $\lambda_i^{(\pi)} = 0$: $P(\text{pinned} \mid \lambda_i^{(\pi)} < 0) = 0.0778$ (with $79.0\%$ of $\lambda_i^{(\pi)} < 0$ nodes pinning in $>1\%$ of trials) versus $P(\text{pinned} \mid \lambda_i^{(\pi)} > 0) = 0.00122$---a $64$-fold enrichment.
+\item \emph{Full $N\times N$ binary-cluster spectrum} [Fig.~\ref{fig:micro_theory}(d)]: Comparing the exact transverse eigenvalue $\lambda_{\max}^{\perp}(\bm{e}_i)$ [Eq.~\eqref{eq:full_stab}] against $\lambda_i^{(\pi)}$ across all $2656$ single-soliton configurations yields $96.5\%$ sign agreement (confirming the small positive Schur-complement shift from neighbor relaxation), while $93.0\%$ of empirically converged multi-defect two-cluster states at $T_{\max}=600$ satisfy $\lambda_{\max}^{\perp}(\bm{s}) < 0$ strictly (the remaining $7\%$ lying in slow marginal relaxation $|\lambda_{\max}^{\perp}| \lesssim 0.08$).
+\end{enumerate}
+
+Figure~\ref{fig:dp_fss}(d) and Table~\ref{tab:fss} track finite-size scaling across seven prime sizes $N \in \{41, 83, 127, 167, 251, 379, 503\}$ at $\sigma_\Delta = 0.25$. Under WS over-rewiring ($p_1=0.60$), $S_B(N)$ follows clean exponential decay $S_B(N) = 1.076\,e^{-a N}$ with $a = 0.0100 \pm 0.0004$ ($R^2 = 0.9954$, strongly favored over power-law $N^{-0.94}$ with $R^2 = 0.938$), plunging to $S_B = 0.0072$ ($S_B^{\mathrm{2\text{-}clust}} = 0.9928$) at $N=503$. Notably, this macroscopic decay rate matches the parameter-free Poisson defect estimate $a_{\mathrm{micro}} \approx \langle f_{\mathrm{pin}}\rangle\,P(\text{pinned}\mid\lambda_i^{(\pi)}<0) \approx 0.144 \times 0.0778 = 0.0112$. Conversely, \texttt{DP} rewiring at $p_1 = 0.60$ exhibits a \emph{robust finite-size synchronization plateau}, varying by only $2.1\%$ across a $12$-fold size range to retain $S_B = 0.977$ at $N = 503$ [well described by $S_\infty + b N^{-\beta}$ with $S_\infty \approx 0.972$, root-mean-square error $1.3\times 10^{-3}$]---achieving a $136$-fold larger synchronization basin than WS ($0.977$ vs.\ $0.0072$) despite slightly shallower $-\lambda_2$ ($0.166$ vs.\ $0.175$). While finite computations ($N \le 503$) cannot constitute a mathematical proof for $N \to \infty$, they demonstrate strong suppression of size-driven basin collapse across over an order of magnitude in $N$.
+
+\begin{table}[t]
+\caption{Finite-size scaling of $-\lambda_2$ and $S_B$ across $N \in \{83, 251, 503\}$ at $\sigma_\Delta = 0.25$ ($r=2$).}
+\label{tab:fss}
+\begin{ruledtabular}
+\begin{tabular}{lcccccc}
+ & \multicolumn{2}{c}{$N = 83$} & \multicolumn{2}{c}{$N = 251$} & \multicolumn{2}{c}{$N = 503$} \\
+\cline{2-3}\cline{4-5}\cline{6-7}
+Topology & $-\lambda_2$ & $S_B$ & $-\lambda_2$ & $S_B$ & $-\lambda_2$ & $S_B$ \\
+\colrule
+Ring $(0,0)$            & $0.0082$ & $0.383$ & $0.0009$ & $0.005$ & ---      & --- \\
+\texttt{WS} $(0.15, 0)$ & $0.0477$ & $0.723$ & $0.0388$ & $0.416$ & $0.0344$ & $0.169$ \\
+\texttt{WS} $(0.60, 0)$ & $0.2203$ & $0.493$ & $0.1834$ & $0.085$ & $0.1746$ & $0.007$ \\
+\texttt{DP} $(0.60, 0)$ & $0.2249$ & $\mathbf{0.989}$ & $0.1750$ & $\mathbf{0.982}$ & $0.1663$ & $\mathbf{0.977}$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig7_heterogeneous_freq.pdf}
+\caption{Response to quenched natural-frequency disorder $\omega_i \sim \mathcal{N}(0,\gamma^2)$ ($\sum_i \omega_i = 0$, $N=83,\,r=2$; $M=16$ independent joint graph-and-frequency realizations $\times B=1024$ initial conditions per point). (a),(b)~Strict zero-defect hemisphere unison basin $S_B^{\mathrm{unison}}$ [requiring frequency locking $\max_i\lvert\dot{\theta}_i - \langle\dot{\theta}\rangle\rvert < 10^{-2}$, zero antiphase defects $n_\pi = 0$ ($\max_i\lvert\mathrm{wrap}(\theta_i - \Psi)\rvert < \pi/2$), and $R_1 > 0.90$] at subcritical $\sigma_\Delta = 0.25$~(a) and supercritical $\sigma_\Delta = 0.40$~(b). In~(b), moderate disorder exceeding $|\omega_{\mathrm{esc}}^{(\pi)}| \approx 0.0533$ (dotted vertical line) increases strict defect-free unison in \texttt{DP} $p_1=0.60$ more than elevenfold from $0.071$ ($\gamma=0$) to $0.809$ ($\gamma=0.20$). (c)~Mean antiphase defect count $\langle n_\pi\rangle(\gamma)$ among locked states at $\sigma_\Delta = 0.40$, matching the analytical Gaussian saddle-node survival curve $n_0\,\mathrm{erf}[|\omega_{\mathrm{esc}}^{(\pi)}|/(\sqrt{2}\gamma)]$ (dashed black). (d)~Ensemble order parameter $\langle R_1\rangle(\gamma)$ at $\sigma_\Delta=0.25$ compared against linear pseudoinverse dispersion [Eq.~\eqref{eq:r1_lin}, dotted black].}
+\label{fig:het_freq}
+\end{figure*}
+
+\subsection{Quenched frequency disorder and saddle-node defect unpinning}
+
+Physical oscillator networks inevitably exhibit heterogeneous natural frequencies. Adding quenched Gaussian detunings $\omega_i \sim \mathcal{N}(0, \gamma^2)$ ($\sum_i \omega_i = 0$; $M=16$ independent joint topology--frequency realizations $\times B=1024$ initial states per point) to Eq.~\eqref{eq:eom_sym}, small phase offsets around unison obey $\delta\bm{\theta} \approx -J^+\bm{\omega}$ ($J^+$ denoting the Moore--Penrose pseudoinverse), predicting~\cite{skardal2014optimal}
+\begin{equation}
+1 - R_1^{\mathrm{lin}}(\gamma) = \frac{1}{2N}\mathbb{E}\!\left[\lVert J^+\bm{\omega}\rVert_2^2\right] = \frac{\gamma^2}{2N}\sum_{k=2}^{N}\frac{1}{\lambda_k^2}.
+\label{eq:r1_lin}
+\end{equation}
+To ensure compatibility with our identical-oscillator synchrony metric and exclude states containing residual $\pi$-solitons (since even three antiphase nodes at $N=83$ still give $R_1 \approx 0.928$), we define \emph{strict zero-defect unison} $S_B^{\mathrm{unison}}$ by requiring simultaneous frequency locking ($\max_i\lvert\dot{\theta}_i - \langle\dot{\theta}\rangle\rvert < 10^{-2}$), $R_1 > 0.90$, and \emph{zero} antiphase oscillators outside the open hemisphere around the mean phase $\Psi$: $n_\pi \equiv \sum_i \mathbb{I}[\lvert\mathrm{wrap}(\theta_i - \Psi)\rvert > \pi/2] = 0$ (which automatically enforces $q = 0$).
+
+At subcritical $\sigma_\Delta = 0.25$ [Figs.~\ref{fig:het_freq}(a) and~\ref{fig:het_freq}(d)], the diffusive ring desynchronizes by $\gamma = 0.09$, whereas \texttt{DP} $p_1 = 0.60$ sustains $S_B^{\mathrm{unison}} > 0.998$ across $\gamma \in [0, 0.20]$ with $\langle R_1\rangle(\gamma)$ matching Eq.~\eqref{eq:r1_lin} to within $10^{-3}$. Remarkably, at supercritical $\sigma_\Delta = 0.40 > 1/3$ [Fig.~\ref{fig:het_freq}(b)], quenched disorder triggers a dramatic non-monotonic promotion of defect-free synchrony~\cite{braiman1995taming,molnar2020network}: $S_B^{\mathrm{unison}}$ in \texttt{DP} $p_1=0.60$ surges **$11.4$-fold** from $0.071$ at $\gamma = 0$ to $0.809$ at $\gamma = 0.20$ (and $30$-fold from $0.008$ to $0.243$ in \texttt{WS} $p_1=0.60$).
+
+This unpinning transition follows quantitatively from the asymmetric potential barriers of a $(4,3)$-regular node against a synchronized bulk [Fig.~\ref{fig:micro_theory}(a)]. Writing $\theta_i = \pi + \phi$, the single-node dynamics $\dot{\phi} = \omega_i - [\sigma_2\sin(2\phi) - \sigma_1\sin\phi]$ possesses a stable trap at $\phi = 0$ bounded by adjacent unstable saddles at $\pm\phi_s$, where
+\begin{equation}
+\phi_s = \arccos\!\left(\frac{\sigma_1}{2\sigma_2}\right) = \arccos(0.75) \approx 0.723\text{ rad}
+\label{eq:phi_saddle}
+\end{equation}
+at $\sigma_\Delta = 0.40$. Restricting to the local $\pi$-well domain $\phi \in (0, \phi_s)$ [shaded inset of Fig.~\ref{fig:micro_theory}(a)], the saddle-node escape threshold is
+\begin{equation}
+\lvert\omega_{\mathrm{esc}}^{(\pi)}\rvert = \max_{\phi \in (0, \phi_s)}\left[\sigma_2\sin(2\phi) - \sigma_1\sin\phi\right] \approx 0.0533,
+\label{eq:w_esc_pi}
+\end{equation}
+sixteen times shallower than the primary unison locking barrier over $(0, \pi)$, $\lvert\omega_{\mathrm{esc}}^{(0)}\rvert = \max_{\phi \in (0, \pi)}[\sigma_1\sin\phi + \sigma_2\sin(2\phi)] \approx 0.8686$. Because $\omega_i \sim \mathcal{N}(0, \gamma^2)$, an individual $\pi$-defect escapes via saddle-node annihilation whenever $|\omega_i| > |\omega_{\mathrm{esc}}^{(\pi)}|$ [probability $\mathrm{erfc}(|\omega_{\mathrm{esc}}^{(\pi)}|/(\sqrt{2}\gamma))$], predicting that the mean surviving defect count decays as
+\begin{equation}
+\langle n_\pi(\gamma)\rangle \approx n_0\,\mathrm{erf}\!\left(\frac{\lvert\omega_{\mathrm{esc}}^{(\pi)}\rvert}{\sqrt{2}\gamma}\right).
+\label{eq:npi_erf}
+\end{equation}
+Figure~\ref{fig:het_freq}(c) confirms that empirical defect counts in \texttt{DP} $p_1=0.60$ collapse from $n_0 = 3.85$ at $\gamma=0$ to $0.33$ at $\gamma=0.20$ in close quantitative agreement with Eq.~\eqref{eq:npi_erf}.
+
+\section{Discussion and Conclusions}
+\label{sec:conclusion}
+
+By disentangling pairwise ($p_1$) and triadic ($p_2$) small-world rewiring in higher-order Kuramoto hypergraphs, we have demonstrated a pronounced order-dependent asymmetry between local linear stability and global basin stability. Locally, the algebraic stability gap $-\lambda_2$ transitions between pairwise- and triadic-dominated regimes across a characteristic spectral crossover governed by Rayleigh--Schr\"odinger perturbation theory and Courant--Fischer localization effects. Globally, however, pairwise shortcuts destabilize both spatial phase winding ($q \neq 0$) and antiphase $\pi$-flips, whereas symmetric triadic shortcuts $\sin(\theta_j+\theta_l-2\theta_i)$ eliminate twisted waves only to fragment phase space into multicluster and antiphase equilibria.
+
+Most notably, our exact binary-cluster Jacobian formulation, conditional node-pinning verification, fixed-graph local-degree normalization, spectrum-matched asymmetric coupling, seven-size scaling up to $N=503$, and disorder-induced unpinning establish a coherent microscopic mechanism---degree-starvation $\pi$-pinning---explaining why standard pairwise rewiring exhibits non-monotonic over-rewiring collapse at $\sigma_\Delta < 1/3$ while degree-regular pairwise backbones sustain robust global synchrony. Designing higher-order oscillator networks that simultaneously achieve rapid local relaxation, strong frequency locking, and wide synchronization basins thus favors \emph{order-selective, degree-balanced} architectures: degree-regular long-range pairwise backbones paired with locally clustered or subcritical higher-order interactions. Extending these results to adaptive hypergraphs and second-order inertial dynamics offers promising directions for future work.
+
+\section*{Data and Code Availability}
+
+All simulation source codes---including the batched GPU RK4 physics kernel (\texttt{core\_physics.py}), Watts--Strogatz and Maslov--Sneppen hypergraph generators, deterministic \texttt{SeedSequence} seed schedules, figure-generation scripts, and checkpointed raw datasets (\texttt{.npz} and \texttt{.csv}) for Figs.~\ref{fig:baseline}--\ref{fig:micro_theory}---are archived in the companion repository and available from the author upon request.
+
+\appendix
+\section{Paired-Initial-Condition Numerical Audit}
+\label{app:audit}
+
+In Monte Carlo basin audits, generating random initial tensors separately in \texttt{FP32} and \texttt{FP64} draws independent Philox random-number streams and introduces $\mathcal{O}(\sigma_{\mathrm{MC}})$ sampling scatter ($\sigma_{\mathrm{MC}} \approx 0.0078$ at $B=4096$). Table~\ref{tab:audit} eliminates this sampling variance by generating a single master tensor $\bm{\theta}(0)$ ($B=4096$) and casting it directly to \texttt{FP64} on identical ring ($p_1=p_2=0$) and small-world ($p_1=p_2=0.15$) hypergraphs at $\sigma_\Delta = 0.40$. Refining $\Delta t$ from $0.05$ to $0.01$ or switching from \texttt{FP32} ($\Delta t=0.05$) to \texttt{FP64} ($\Delta t=0.025$) produces \emph{zero} single-trajectory classification flips ($0/4096$), while doubling $T_{\max}$ from $600$ to $1200$ flips only $7/4096$ ($0.17\%$) slow boundary trajectories on the small-world graph. Furthermore, comparing $M=8$ [Fig.~\ref{fig:slices1d}] against $M=16$ [Fig.~\ref{fig:dp_fss}] independent network realizations confirms that ensemble means agree within one standard error across all $p$.
+
+\begin{table}[h]
+\caption{Strict paired-initial-condition RK4 audit on ring ($p_1=p_2=0$) and small-world ($p_1=p_2=0.15$) hypergraphs at $\sigma_\Delta = 0.40$ ($N=83,\,B=4096$ identical initial states).}
+\label{tab:audit}
+\begin{ruledtabular}
+\begin{tabular}{lcccccc}
+Topology & $\Delta t$ & $T_{\max}$ & Prec. & $S_B^{\mathrm{sync}}$ & $\langle R_1\rangle$ & Flip rate \\
+\colrule
+Ring $(0,0)$     & $0.050$ & $600$  & \texttt{FP32} & $0.4182$ & $0.4206$ & ref. \\
+Ring $(0,0)$     & $0.010$ & $600$  & \texttt{FP32} & $0.4182$ & $0.4207$ & $0.00\%$ \\
+Ring $(0,0)$     & $0.050$ & $1200$ & \texttt{FP32} & $0.4182$ & $0.4183$ & $0.00\%$ \\
+Ring $(0,0)$     & $0.025$ & $600$  & \texttt{FP64} & $0.4182$ & $0.4206$ & $0.00\%$ \\
+SW $(0.15,0.15)$ & $0.050$ & $600$  & \texttt{FP32} & $0.5142$ & $0.9048$ & ref. \\
+SW $(0.15,0.15)$ & $0.010$ & $600$  & \texttt{FP32} & $0.5142$ & $0.9048$ & $0.00\%$ \\
+SW $(0.15,0.15)$ & $0.050$ & $1200$ & \texttt{FP32} & $0.5159$ & $0.9049$ & $0.17\%$ \\
+SW $(0.15,0.15)$ & $0.025$ & $600$  & \texttt{FP64} & $0.5142$ & $0.9048$ & $0.00\%$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\bibliography{references}
+
+\end{document}
